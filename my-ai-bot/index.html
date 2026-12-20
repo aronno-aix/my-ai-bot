@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>সহায়ক এআই — মাল্টি-মডেল অ্যাসিস্ট্যান্ট</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --accent-hover: #4338ca;
+      --accent-ring: rgba(79, 70, 229, 0.22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Hind Siliguri', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .accent-bg { background-color: var(--accent); }
+    .accent-bg:hover { background-color: var(--accent-hover); }
+    .accent-text { color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent); }
+    .composer-shell:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring), 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+    }
+    .chat-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+    .msg-content pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 10px 0;
+      position: relative;
+    }
+    .msg-content code.inline-code {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+    }
+    .msg-content ul {
+      list-style: disc;
+      padding-left: 20px;
+      margin: 6px 0;
+    }
+    .msg-content li { margin: 4px 0; }
+    @keyframes pulseDot {
+      0%, 80%, 100% { transform: scale(0.75); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot { animation: pulseDot 1.2s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeSlideUp 0.22s ease-out; }
+  </style>
+</head>
+<body class="h-[100dvh] flex overflow-hidden">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/35 z-30 hidden lg:hidden"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
+    <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl accent-bg text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div id="sidebarBrandName" class="font-bold text-slate-900 text-base leading-tight truncate">সহায়ক এআই</div>
+          <div class="text-xs text-slate-500 truncate">মাল্টি-মডেল অ্যাসিস্ট্যান্ট</div>
+        </div>
+      </div>
+      <button id="closeSidebarBtn" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" title="মেনু বন্ধ করুন">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-3">
+      <button id="sidebarNewChatBtn" class="w-full py-2.5 px-3.5 rounded-xl accent-bg text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98]">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+        নতুন চ্যাট শুরু করুন
+      </button>
+    </div>
+
+    <!-- Quick Mode Pills -->
+    <div class="px-3 pb-2">
+      <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide px-1 mb-1.5">কুইক মোড</div>
+      <div id="modeButtons" class="grid grid-cols-2 gap-1.5">
+        <button data-mode="general" class="mode-btn text-xs font-medium px-2.5 py-2 rounded-lg border text-left transition flex items-center gap-1.5">
+          <span>💬</span><span class="truncate">সাধারণ চ্যাট</span>
+        </button>
+        <button data-mode="study" class="mode-btn text-xs font-medium px-2.5 py-2 rounded-lg border text-left transition flex items-center gap-1.5">
+          <span>📚</span><span class="truncate">পড়াশোনা</span>
+        </button>
+        <button data-mode="code" class="mode-btn text-xs font-medium px-2.5 py-2 rounded-lg border text-left transition flex items-center gap-1.5">
+          <span>💻</span><span class="truncate">কোডিং</span>
+        </button>
+        <button data-mode="business" class="mode-btn text-xs font-medium px-2.5 py-2 rounded-lg border text-left transition flex items-center gap-1.5">
+          <span>🛍️</span><span class="truncate">বিজনেস</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- History List -->
+    <div class="flex-1 overflow-y-auto chat-scroll px-3 py-2">
+      <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide px-1 mb-1.5">সাম্প্রতিক চ্যাট</div>
+      <div id="historyList" class="space-y-1"></div>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="p-3 border-t border-slate-100 space-y-2">
+      <div id="connectionStatus" class="flex items-center justify-between text-xs px-2.5 py-2 rounded-lg bg-slate-50 border border-slate-200/80">
+        <span class="flex items-center gap-1.5 text-slate-600">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="statusText">ডেমো মোড চালু</span>
+        </span>
+        <button id="quickSettingsLink" class="font-semibold accent-text hover:underline">API সেটআপ</button>
+      </div>
+      <button id="openSettingsBtn" class="w-full py-2 px-3 rounded-xl hover:bg-slate-100 text-slate-700 text-sm font-medium flex items-center gap-2 transition">
+        <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        সেটিংস ও ব্যাকএন্ড গাইড
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0 h-full bg-gradient-to-b from-white to-slate-50/80">
+    <!-- Top Header -->
+    <header class="h-14 px-3 sm:px-5 bg-white/90 backdrop-blur border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="toggleSidebarBtn" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition shrink-0" title="সাইডবার">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
+        <div class="hidden sm:block text-sm font-semibold text-slate-800 truncate max-w-[160px]" id="headerChatTitle">নতুন কথোপকথন</div>
+      </div>
+
+      <!-- Model Selector -->
+      <div class="flex items-center gap-2 min-w-0">
+        <select id="modelSelect" class="text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl px-2.5 sm:px-3 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 max-w-[170px] sm:max-w-none truncate cursor-pointer">
+          <option value="auto">স্মার্ট অটো রাউট</option>
+          <option value="gemini-flash">Gemini 3.8 Flash (দ্রুত)</option>
+          <option value="openrouter-free">OpenRouter Free (ফ্রি)</option>
+          <option value="grok">Grok (xAI)</option>
+        </select>
+      </div>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="exportChatBtn" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" title="চ্যাট ডাউনলোড করুন">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button id="clearChatBtn" class="p-2 rounded-xl hover:bg-rose-50 hover:text-rose-600 text-slate-600 transition" title="চ্যাট মুছে ফেলুন">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Chat Area -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll px-3 sm:px-6 py-4 sm:py-6">
+      <div class="max-w-3xl mx-auto w-full">
+
+        <!-- Welcome Screen -->
+        <section id="welcomeScreen" class="py-6 sm:py-10 text-center fade-up">
+          <div class="w-16 h-16 rounded-2xl accent-bg text-white flex items-center justify-center mx-auto mb-5 shadow-lg">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>
+            </svg>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
+            স্বাগতম! আমি <span id="welcomeBrandName" class="accent-text">সহায়ক এআই</span>
+          </h1>
+          <p class="text-sm sm:text-base text-slate-500 max-w-md mx-auto mb-7 leading-relaxed">
+            আপনার ব্যক্তিগত মাল্টি-মডেল এআই অ্যাসিস্ট্যান্ট। Gemini, OpenRouter ও Grok এক জায়গায়। নিচের যেকোনো বিষয় দিয়ে শুরু করুন অথবা নিজেই প্রশ্ন লিখুন।
+          </p>
+
+          <!-- Prompt Suggestion Cards -->
+          <div id="suggestionGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+            <button data-prompt="বর্ষার বিকেল ও প্রকৃতির সৌন্দর্য নিয়ে একটি সুন্দর ছোট বাংলা কবিতা লিখুন।" data-mode="general" class="suggest-card group p-4 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-md transition flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl accent-soft-bg accent-text flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-900 text-sm sm:text-base">একটি সুন্দর কবিতা লিখুন</div>
+                <div class="text-xs sm:text-sm text-slate-500 mt-0.5">বর্ষার বিকেল ও প্রকৃতির সৌন্দর্য নিয়ে</div>
+              </div>
+            </button>
+
+            <button data-prompt="পাইথনে একটি সহজ ক্যালকুলেটর ফাংশন তৈরি করুন এবং প্রতিটি লাইন বাংলায় ব্যাখ্যা করুন।" data-mode="code" class="suggest-card group p-4 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-md transition flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl accent-soft-bg accent-text flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-900 text-sm sm:text-base">পাইথন কোড তৈরি করুন</div>
+                <div class="text-xs sm:text-sm text-slate-500 mt-0.5">ক্যালকুলেটর বা সহজ ফাংশনের উদাহরণ</div>
+              </div>
+            </button>
+
+            <button data-prompt="HSC বা বিশ্ববিদ্যালয় ভর্তি পরীক্ষার জন্য ইংরেজি প্রস্তুতি নেওয়ার ৩০ দিনের সহজ রুটিন দাও।" data-mode="study" class="suggest-card group p-4 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-md transition flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl accent-soft-bg accent-text flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-900 text-sm sm:text-base">ভর্তি ও পরীক্ষার রুটিন</div>
+                <div class="text-xs sm:text-sm text-slate-500 mt-0.5">HSC বা অ্যাডমিশন প্রস্তুতির সহজ প্ল্যান</div>
+              </div>
+            </button>
+
+            <button data-prompt="একটি অনলাইন টি-শার্ট শপের জন্য আকর্ষণীয় বাংলা ফেসবুক পোস্ট ও কাস্টমার রিপ্লাই টেমপ্লেট লিখে দাও।" data-mode="business" class="suggest-card group p-4 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-md transition flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl accent-soft-bg accent-text flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-900 text-sm sm:text-base">ফেসবুক শপ ও বিজনেস</div>
+                <div class="text-xs sm:text-sm text-slate-500 mt-0.5">ক্যাপশন, অফার পোস্ট ও কাস্টমার রিপ্লাই</div>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Messages List -->
+        <section id="messagesList" class="space-y-4 hidden pb-4"></section>
+      </div>
+    </main>
+
+    <!-- Composer Footer -->
+    <footer class="px-3 sm:px-6 pb-3 sm:pb-4 pt-2 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent shrink-0">
+      <div class="max-w-3xl mx-auto w-full">
+        <!-- Attachment Chip -->
+        <div id="attachmentPreview" class="hidden mb-2 flex items-center gap-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 shadow-sm">
+            <span id="attachmentName" class="max-w-[200px] truncate font-medium"></span>
+            <button id="removeAttachmentBtn" class="text-slate-400 hover:text-rose-500 font-bold" title="সরিয়ে ফেলুন">&times;</button>
+          </div>
+        </div>
+
+        <div class="composer-shell bg-white border-2 border-slate-200 rounded-2xl p-2.5 sm:p-3 transition shadow-sm">
+          <textarea id="promptInput" rows="1" placeholder="আপনার প্রশ্ন বা নির্দেশ লিখুন..." class="w-full resize-none border-0 bg-transparent text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none max-h-36 leading-relaxed"></textarea>
+          <div class="flex items-center justify-between pt-2 mt-1">
+            <div class="flex items-center gap-1">
+              <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.js,.py,.html,image/*" class="hidden" />
+              <button id="attachBtn" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition" title="ফাইল বা ছবি যুক্ত করুন">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <button id="enhancePromptBtn" class="p-2 rounded-xl hover:bg-indigo-50 accent-text transition" title="প্রম্পট সুন্দর করুন">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/></svg>
+              </button>
+              <span id="activeModeBadge" class="ml-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">সাধারণ চ্যাট</span>
+            </div>
+            <button id="sendBtn" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl accent-bg text-white flex items-center justify-center shadow-sm transition active:scale-95 disabled:opacity-50" title="পাঠান">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-center text-slate-400 mt-2">
+          নিজের API Key না দিলে এটি স্মার্ট ডেমো মোডে চলবে। সেটিংস থেকে নাম, রঙ ও API Key পরিবর্তন করতে পারবেন।
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings & Backend Guide Modal -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/45 z-50 hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden fade-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">সেটিংস ও API কনফিগারেশন</h2>
+          <p class="text-xs text-slate-500">সব তথ্য শুধুমাত্র আপনার ব্রাউজারে সেভ থাকে।</p>
+        </div>
+        <button id="closeSettingsBtn" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="px-5 pt-3 flex gap-2 border-b border-slate-100 text-sm">
+        <button data-tab="general" class="settings-tab pb-2.5 px-2 font-semibold border-b-2 accent-border accent-text">সাধারণ</button>
+        <button data-tab="api" class="settings-tab pb-2.5 px-2 font-medium border-b-2 border-transparent text-slate-500">API Keys (BYOK)</button>
+        <button data-tab="worker" class="settings-tab pb-2.5 px-2 font-medium border-b-2 border-transparent text-slate-500">নিরাপদ ব্যাকএন্ড কোড</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto chat-scroll space-y-4 flex-1 text-sm">
+        <!-- Tab: General -->
+        <div id="tab-general" class="settings-panel space-y-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">অ্যাসিস্ট্যান্টের নাম</label>
+            <input id="settingBrandName" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" placeholder="সহায়ক এআই" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-2">থিমের রঙ বেছে নিন</label>
+            <div class="flex flex-wrap gap-2.5" id="colorSwatches">
+              <button data-color="#4f46e5" data-soft="#eef2ff" data-hover="#4338ca" class="color-swatch w-9 h-9 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-indigo-600"></button>
+              <button data-color="#059669" data-soft="#ecfdf5" data-hover="#047857" class="color-swatch w-9 h-9 rounded-full bg-emerald-600"></button>
+              <button data-color="#e11d48" data-soft="#fff1f2" data-hover="#be123c" class="color-swatch w-9 h-9 rounded-full bg-rose-600"></button>
+              <button data-color="#d97706" data-soft="#fffbeb" data-hover="#b45309" class="color-swatch w-9 h-9 rounded-full bg-amber-600"></button>
+              <button data-color="#0f172a" data-soft="#f1f5f9" data-hover="#1e293b" class="color-swatch w-9 h-9 rounded-full bg-slate-900"></button>
+            </div>
+          </div>
+          <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <input id="settingAutoRoute" type="checkbox" class="mt-1 accent-indigo-600" />
+            <div>
+              <div class="font-semibold text-slate-800">স্মার্ট অটো-রাউটিং চালু রাখুন</div>
+              <div class="text-xs text-slate-500 mt-0.5">সহজ প্রশ্নে ফ্রি/ফাস্ট মডেল এবং কোডিং বা বড় বিশ্লেষণে শক্তিশালী মডেল স্বয়ংক্রিয়ভাবে বেছে নেবে।</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Tab: API Keys -->
+        <div id="tab-api" class="settings-panel hidden space-y-3.5">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 leading-relaxed">
+            <strong>নিরাপত্তা নোট:</strong> এই API Key শুধুমাত্র আপনার নিজের টেস্ট/ব্যবহারের জন্য ব্রাউজারে সেভ হয়। পাবলিক ওয়েবসাইট লঞ্চ করার সময় কখনোই ফ্রন্ট-এন্ডে API Key রাখবেন না—পরবর্তী ট্যাবের <strong>Cloudflare Worker</strong> কোড ব্যবহার করুন।
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ব্যাকএন্ড সার্ভার লিংক (Cloudflare Worker URL — বন্ধুদের জন্য সেরা)</label>
+            <input id="settingWorkerUrl" type="url" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-mono text-xs" placeholder="https://your-worker.yourname.workers.dev" />
+            <p class="text-[11px] text-slate-500 mt-1">এই লিংক বসালে কাউকে আলাদা API Key দিতে হবে না—সবার চ্যাট আপনার Worker দিয়েই নিরাপদে চলবে।</p>
+          </div>
+          <hr class="border-slate-100" />
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Gemini API Key (Google AI Studio)</label>
+            <input id="settingGeminiKey" type="password" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-mono text-xs" placeholder="AIza..." />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">OpenRouter API Key</label>
+            <input id="settingOpenRouterKey" type="password" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-mono text-xs" placeholder="sk-or-v1-..." />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Grok API Key (xAI)</label>
+            <input id="settingGrokKey" type="password" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-mono text-xs" placeholder="xai-..." />
+          </div>
+        </div>
+
+        <!-- Tab: Worker Code -->
+        <div id="tab-worker" class="settings-panel hidden space-y-3">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            পাবলিক ওয়েবসাইটের জন্য এই ছোট কোডটি <strong>Cloudflare Workers</strong>-এ ফ্রি-তে ডিপ্লয় করে <code>GEMINI_API_KEY</code> ও <code>OPENROUTER_API_KEY</code> সিক্রেট হিসেবে সেট করুন। এতে কেউ আপনার Key চুরি করতে পারবে না।
+          </p>
+          <div class="relative">
+            <pre id="workerCodeBlock" class="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-[11px] leading-relaxed overflow-x-auto font-mono">export default {
+  async fetch(request, env) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      });
+    }
+    const { provider, prompt } = await request.json();
+    let reply = '';
+    if (provider === 'gemini') {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        }
+      );
+      const data = await r.json();
+      reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No reply';
+    } else if (provider === 'openrouter') {
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${env.OPENROUTER_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'openrouter/free',
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await r.json();
+      reply = data.choices?.[0]?.message?.content || 'No reply';
+    } else if (provider === 'grok') {
+      const r = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${env.GROK_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'grok-3-mini',
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await r.json();
+      reply = data.choices?.[0]?.message?.content || 'No reply';
+    }
+    return Response.json({ reply }, {
+      headers: { 'Access-Control-Allow-Origin': '*' }
+    });
+  }
+};</pre>
+            <button id="copyWorkerCodeBtn" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-medium backdrop-blur">কপি করুন</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2">
+        <button id="cancelSettingsBtn" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50">বন্ধ করুন</button>
+        <button id="saveSettingsBtn" class="px-4 py-2 rounded-xl accent-bg text-white text-sm font-semibold shadow-sm">সেভ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    const STORAGE_KEY = 'shohayok_ai_state_v1';
+    // বন্ধুদের জন্য পাবলিশ করার আগে এখানে তোমার Cloudflare Worker লিংক বসাও (যেমন: "https://shohayok-api.xyz.workers.dev")
+    const DEFAULT_WORKER_URL = '/api/chat';
+
+    const MODE_META = {
+      general: { label: 'সাধারণ চ্যাট', prefix: 'তুমি একজন সহায়ক বাংলা এআই অ্যাসিস্ট্যান্ট। সহজ ও স্পষ্টভাবে উত্তর দাও।' },
+      study: { label: 'পড়াশোনা', prefix: 'তুমি একজন বাংলাদেশের HSC/বিশ্ববিদ্যালয় ভর্তি প্রস্তুতির শিক্ষক। ধাপে ধাপে সহজ বাংলায় বুঝিয়ে বলো।' },
+      code: { label: 'কোডিং', prefix: 'তুমি একজন সিনিয়র সফটওয়্যার ইঞ্জিনিয়ার। পরিষ্কার কোড এবং বাংলায় সংক্ষিপ্ত ব্যাখ্যা দাও।' },
+      business: { label: 'বিজনেস', prefix: 'তুমি বাংলাদেশের ই-কমার্স ও ফেসবুক বিজনেস এক্সপার্ট। আকর্ষণীয় বাংলা কপি ও কার্যকর পরামর্শ দাও।' }
+    };
+
+    const defaultState = {
+      settings: {
+        brandName: 'সহায়ক এআই',
+        accent: '#4f46e5',
+        accentSoft: '#eef2ff',
+        accentHover: '#4338ca',
+        autoRoute: true,
+        workerUrl: '',
+        geminiKey: '',
+        openRouterKey: '',
+        grokKey: ''
+      },
+      selectedModel: 'auto',
+      activeMode: 'general',
+      activeChatId: null,
+      chats: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          settings: { ...defaultState.settings, ...(parsed.settings || {}) }
+        };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let state = loadState();
+    let attachedFile = null;
+    let isGenerating = false;
+
+    const el = {
+      sidebar: document.getElementById('sidebar'),
+      sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+      toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
+      closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+      sidebarNewChatBtn: document.getElementById('sidebarNewChatBtn'),
+      sidebarBrandName: document.getElementById('sidebarBrandName'),
+      welcomeBrandName: document.getElementById('welcomeBrandName'),
+      headerChatTitle: document.getElementById('headerChatTitle'),
+      modelSelect: document.getElementById('modelSelect'),
+      exportChatBtn: document.getElementById('exportChatBtn'),
+      clearChatBtn: document.getElementById('clearChatBtn'),
+      welcomeScreen: document.getElementById('welcomeScreen'),
+      messagesList: document.getElementById('messagesList'),
+      chatContainer: document.getElementById('chatContainer'),
+      historyList: document.getElementById('historyList'),
+      promptInput: document.getElementById('promptInput'),
+      sendBtn: document.getElementById('sendBtn'),
+      attachBtn: document.getElementById('attachBtn'),
+      fileInput: document.getElementById('fileInput'),
+      attachmentPreview: document.getElementById('attachmentPreview'),
+      attachmentName: document.getElementById('attachmentName'),
+      removeAttachmentBtn: document.getElementById('removeAttachmentBtn'),
+      enhancePromptBtn: document.getElementById('enhancePromptBtn'),
+      activeModeBadge: document.getElementById('activeModeBadge'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      settingsModal: document.getElementById('settingsModal'),
+      openSettingsBtn: document.getElementById('openSettingsBtn'),
+      quickSettingsLink: document.getElementById('quickSettingsLink'),
+      closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+      cancelSettingsBtn: document.getElementById('cancelSettingsBtn'),
+      saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+      settingBrandName: document.getElementById('settingBrandName'),
+      settingAutoRoute: document.getElementById('settingAutoRoute'),
+      settingWorkerUrl: document.getElementById('settingWorkerUrl'),
+      settingGeminiKey: document.getElementById('settingGeminiKey'),
+      settingOpenRouterKey: document.getElementById('settingOpenRouterKey'),
+      settingGrokKey: document.getElementById('settingGrokKey'),
+      copyWorkerCodeBtn: document.getElementById('copyWorkerCodeBtn'),
+      workerCodeBlock: document.getElementById('workerCodeBlock'),
+      toast: document.getElementById('toast')
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove('opacity-0');
+      el.toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.remove('opacity-100');
+        el.toast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function applyTheme() {
+      const s = state.settings;
+      document.documentElement.style.setProperty('--accent', s.accent);
+      document.documentElement.style.setProperty('--accent-soft', s.accentSoft);
+      document.documentElement.style.setProperty('--accent-hover', s.accentHover);
+      el.sidebarBrandName.textContent = s.brandName || 'সহায়ক এআই';
+      el.welcomeBrandName.textContent = s.brandName || 'সহায়ক এআই';
+      document.title = `${s.brandName || 'সহায়ক এআই'} — মাল্টি-মডেল অ্যাসিস্ট্যান্ট`;
+
+      const activeWorker = (s.workerUrl || DEFAULT_WORKER_URL || '').trim();
+      const hasKey = Boolean(s.geminiKey || s.openRouterKey || s.grokKey);
+      if (activeWorker) {
+        el.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        el.statusText.textContent = 'সার্ভার যুক্ত (লাইভ)';
+      } else if (hasKey) {
+        el.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        el.statusText.textContent = 'লাইভ API যুক্ত';
+      } else {
+        el.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        el.statusText.textContent = 'ডেমো মোড চালু';
+      }
+    }
+
+    function renderModes() {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === state.activeMode;
+        btn.className = active
+          ? 'mode-btn text-xs font-semibold px-2.5 py-2 rounded-lg border text-left transition flex items-center gap-1.5 accent-soft-bg accent-border accent-text'
+          : 'mode-btn text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-left transition flex items-center gap-1.5';
+      });
+      el.activeModeBadge.textContent = MODE_META[state.activeMode]?.label || 'সাধারণ চ্যাট';
+    }
+
+    function getActiveChat() {
+      return state.chats.find(c => c.id === state.activeChatId) || null;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatMarkdown(text) {
+      let html = escapeHtml(text);
+      // Code blocks
+      html = html.replace(/```([a-zA-Z0-9]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        return `<pre><code>${code.trim()}</code></pre>`;
+      });
+      // Inline code
+      html = html.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+      // Bold
+      html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+      // Bullet lines
+      html = html.replace(/^(?:-|\*)\s+(.+)$/gm, '<li>$1</li>');
+      html = html.replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`);
+      // Line breaks outside pre
+      html = html.replace(/\n/g, '<br>');
+      html = html.replace(/<\/pre><br>/g, '</pre>');
+      html = html.replace(/<\/ul><br>/g, '</ul>');
+      return html;
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('কপি করা হয়েছে!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('কপি করা হয়েছে!');
+      } catch (e) {
+        showToast('কপি করা যায়নি');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function renderHistory() {
+      if (state.chats.length === 0) {
+        el.historyList.innerHTML = '<div class="text-xs text-slate-400 px-2 py-4 text-center">এখনো কোনো চ্যাট নেই</div>';
+        return;
+      }
+      el.historyList.innerHTML = state.chats.map(chat => {
+        const active = chat.id === state.activeChatId;
+        return `
+          <div class="group flex items-center gap-1 rounded-xl px-2.5 py-2 cursor-pointer transition ${active ? 'accent-soft-bg accent-text font-semibold' : 'hover:bg-slate-100 text-slate-700'}" data-chat-id="${chat.id}">
+            <svg class="w-3.5 h-3.5 shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="flex-1 text-xs truncate">${escapeHtml(chat.title)}</span>
+            <button data-delete-id="${chat.id}" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 p-0.5 transition" title="মুছুন">&times;</button>
+          </div>
+        `;
+      }).join('');
+
+      el.historyList.querySelectorAll('[data-chat-id]').forEach(row => {
+        row.addEventListener('click', (e) => {
+          if (e.target.dataset.deleteId) return;
+          state.activeChatId = row.dataset.chatId;
+          saveState();
+          renderAll();
+          closeMobileSidebar();
+        });
+      });
+
+      el.historyList.querySelectorAll('[data-delete-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.deleteId;
+          state.chats = state.chats.filter(c => c.id !== id);
+          if (state.activeChatId === id) {
+            state.activeChatId = state.chats[0]?.id || null;
+          }
+          saveState();
+          renderAll();
+          showToast('চ্যাট মুছে ফেলা হয়েছে');
+        });
+      });
+    }
+
+    function renderMessages() {
+      const chat = getActiveChat();
+      if (!chat || chat.messages.length === 0) {
+        el.welcomeScreen.classList.remove('hidden');
+        el.messagesList.classList.add('hidden');
+        el.messagesList.innerHTML = '';
+        el.headerChatTitle.textContent = 'নতুন কথোপকথন';
+        return;
+      }
+      el.welcomeScreen.classList.add('hidden');
+      el.messagesList.classList.remove('hidden');
+      el.headerChatTitle.textContent = chat.title;
+
+      el.messagesList.innerHTML = chat.messages.map((m, idx) => {
+        if (m.role === 'user') {
+          return `
+            <div class="flex justify-end fade-up">
+              <div class="max-w-[85%] sm:max-w-[75%] accent-bg text-white rounded-2xl rounded-br-sm px-4 py-2.5 text-sm sm:text-base shadow-sm leading-relaxed">
+                ${m.attachment ? `<div class="text-[11px] bg-white/15 rounded-lg px-2 py-1 mb-1.5 inline-block">📎 ${escapeHtml(m.attachment)}</div>` : ''}
+                <div>${escapeHtml(m.content).replace(/\n/g, '<br>')}</div>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex items-start gap-2.5 fade-up">
+            <div class="w-8 h-8 rounded-xl accent-soft-bg accent-text flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-slate-800">${escapeHtml(state.settings.brandName || 'সহায়ক এআই')}</span>
+                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200/80">${escapeHtml(m.modelLabel || 'ডেমো মোড')}</span>
+              </div>
+              <div class="msg-content bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm sm:text-[15px] text-slate-800 leading-relaxed shadow-sm">
+                ${formatMarkdown(m.content)}
+              </div>
+              <div class="mt-1 flex items-center gap-2">
+                <button data-copy-idx="${idx}" class="text-[11px] text-slate-400 hover:text-slate-700 px-1.5 py-0.5 rounded transition flex items-center gap-1">
+                  📋 কপি
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      el.messagesList.querySelectorAll('[data-copy-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.copyIdx);
+          if (chat.messages[idx]) copyText(chat.messages[idx].content);
+        });
+      });
+
+      el.chatContainer.scrollTop = el.chatContainer.scrollHeight;
+    }
+
+    function appendTypingIndicator(modelLabel) {
+      const node = document.createElement('div');
+      node.id = 'typingIndicator';
+      node.className = 'flex items-start gap-2.5 fade-up';
+      node.innerHTML = `
+        <div class="w-8 h-8 rounded-xl accent-soft-bg accent-text flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/></svg>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm flex items-center gap-2">
+          <span class="flex gap-1">
+            <span class="w-2 h-2 rounded-full accent-bg typing-dot"></span>
+            <span class="w-2 h-2 rounded-full accent-bg typing-dot"></span>
+            <span class="w-2 h-2 rounded-full accent-bg typing-dot"></span>
+          </span>
+          <span class="text-xs text-slate-400 ml-1">${escapeHtml(modelLabel)} ভাবছে...</span>
+        </div>
+      `;
+      el.messagesList.appendChild(node);
+      el.chatContainer.scrollTop = el.chatContainer.scrollHeight;
+    }
+
+    function chooseRoute(promptText) {
+      const choice = state.selectedModel;
+      if (choice !== 'auto') return choice;
+      const lower = promptText.toLowerCase();
+      if (state.activeMode === 'code' || /code|python|javascript|html|css|sql|bug|কোড|পাইথন/.test(lower)) {
+        if (state.settings.openRouterKey) return 'openrouter-free';
+        if (state.settings.geminiKey) return 'gemini-flash';
+        if (state.settings.grokKey) return 'grok';
+        return 'gemini-flash';
+      }
+      if (state.settings.geminiKey) return 'gemini-flash';
+      if (state.settings.openRouterKey) return 'openrouter-free';
+      if (state.settings.grokKey) return 'grok';
+      return 'openrouter-free';
+    }
+
+    function getModelLabel(route) {
+      if (route === 'gemini-flash') return 'Gemini Flash';
+      if (route === 'openrouter-free') return 'OpenRouter Free';
+      if (route === 'grok') return 'Grok (xAI)';
+      return 'স্মার্ট অটো রাউট';
+    }
+
+    function buildDemoReply(prompt, mode, routeLabel) {
+      const p = prompt.toLowerCase();
+      if (p.includes('কবিতা') || p.includes('বর্ষা')) {
+        return `মেঘের চাদর গায়ে জড়িয়ে,\nনামল বর্ষার অলস বিকেল;\nকদম ফুলের মিষ্টি গন্ধে,\nমন হয়ে যায় হঠাৎ শীতল।\n\nজানালার কাচে বৃষ্টির গান,\nচায়ের কাপে ধোঁয়ার মেলা;\nবাইরে যখন ভিজেছে শহর,\nভেতরে জমে স্মৃতির খেলা।\n\n*(ডেমো উত্তর — ${routeLabel} প্রিভিউ। আসল এআই উত্তর পেতে সেটিংসে নিজের API Key যুক্ত করুন।)*`;
+      }
+      if (mode === 'code' || p.includes('পাইথন') || p.includes('python') || p.includes('ক্যালকুলেটর')) {
+        return `পাইথনে একটি সহজ ক্যালকুলেটর ফাংশনের উদাহরণ:\n\n\`\`\`python\ndef calculator(a, b, op):\n    if op == '+':\n        return a + b\n    elif op == '-':\n        return a - b\n    elif op == '*':\n        return a * b\n    elif op == '/':\n        return a / b if b != 0 else "শূন্য দিয়ে ভাগ করা যায় না"\n    return "অবৈধ অপারেটর"\n\nprint(calculator(15, 3, '/'))  # আউটপুট: 5.0\n\`\`\`\n\n- **a, b:** যে দুটি সংখ্যা নিয়ে হিসাব হবে।\n- **op:** যোগ (+), বিয়োগ (-), গুণ (*) বা ভাগ (/)।\n- **b != 0:** শূন্য দিয়ে ভাগ করলে যেন এরর না আসে তার সুরক্ষা।\n\n*(ডেমো উত্তর — ${routeLabel} রাউট সিলেক্ট করা হয়েছিল।)*`;
+      }
+      if (mode === 'study' || p.includes('ভর্তি') || p.includes('রুটিন') || p.includes('hsc')) {
+        return `৩০ দিনের সহজ ইংরেজি প্রস্তুতির প্ল্যান:\n\n- **সপ্তাহ ১ (ভিত্তি মজবুত):** প্রতিদিন ২৫টা নতুন Vocabulary + Tense ও Right Form of Verbs রিভিশন।\n- **সপ্তাহ ২ (গ্রামার প্র্যাকটিস):** Preposition, Voice, Narration ও বিগত ৫ বছরের প্রশ্ন সমাধান।\n- **সপ্তাহ ৩ (রিডিং ও রাইটিং):** প্রতিদিন ১টি Passage সমাধান + ফ্রি-হ্যান্ড রাইটিং প্র্যাকটিস।\n- **সপ্তাহ ৪ (মডেল টেস্ট):** টাইম ধরে মক টেস্ট দেওয়া এবং ভুলগুলো আলাদা খাতায় নোট করা।\n\n*(ডেমো উত্তর — পড়াশোনা মোড সক্রিয়। লাইভ উত্তরের জন্য API Key যোগ করুন।)*`;
+      }
+      if (mode === 'business' || p.includes('ফেসবুক') || p.includes('টি-শার্ট') || p.includes('শপ')) {
+        return `**ফেসবুক পোস্ট ক্যাপশন:**\nগরমে আরাম আর স্টাইল একসাথে! আমাদের নতুন ১০০% কটন ড্রপ-শোল্ডার টি-শার্ট কালেকশন এখন স্টকে। সীমিত সময়ের জন্য প্রথম ১০০টি অর্ডারে **ফ্রি ডেলিভারি**!\n\n- সাইজ: M, L, XL\n- ক্যাশ অন ডেলিভারি (সারা বাংলাদেশ)\n- অর্ডার করতে ইনবক্স করুন অথবা নিচে কমেন্ট করুন!\n\n**কাস্টমার রিপ্লাই টেমপ্লেট:**\n"আসসালামু আলাইকুম! আপনার পছন্দের টি-শার্টটির দাম ___ টাকা। অর্ডার কনফার্ম করতে আপনার নাম, ঠিকানা, মোবাইল নম্বর ও সাইজটি পাঠিয়ে দিন।"`;
+      }
+      return `আপনার প্রশ্নটি বুঝতে পেরেছি: **"${prompt.slice(0, 80)}${prompt.length > 80 ? '...' : ''}"**\n\nএই মুহূর্তে এটি **স্মার্ট ডেমো মোডে** চলছে (নির্বাচিত রাউট: **${routeLabel}**)। আসল লাইভ উত্তর পেতে:\n- বাম পাশের **সেটিংস → API Keys** ট্যাবে গিয়ে আপনার ফ্রি **Gemini** বা **OpenRouter** API Key বসান।\n- অথবা পাবলিক সাইটের জন্য **নিরাপদ ব্যাকএন্ড কোড** ট্যাব থেকে Cloudflare Worker কোডটি কপি করে ডিপ্লয় করুন।`;
+    }
+
+    async function callProviderAPI(route, fullPrompt) {
+      const { workerUrl, geminiKey, openRouterKey, grokKey } = state.settings;
+      const activeWorker = (workerUrl || DEFAULT_WORKER_URL || '').trim();
+      if (activeWorker) {
+        const provider = route === 'openrouter-free' ? 'openrouter' : (route === 'grok' ? 'grok' : 'gemini');
+        const res = await fetch(activeWorker, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider, prompt: fullPrompt })
+        });
+        if (!res.ok) throw new Error(`Backend Error (${res.status})`);
+        const data = await res.json();
+        return data.reply || 'কোনো উত্তর পাওয়া যায়নি।';
+      }
+      if (route === 'gemini-flash' && geminiKey) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] })
+        });
+        if (!res.ok) throw new Error(`Gemini API Error (${res.status})`);
+        const data = await res.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || 'কোনো উত্তর পাওয়া যায়নি।';
+      }
+      if (route === 'openrouter-free' && openRouterKey) {
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${openRouterKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'openrouter/free',
+            messages: [{ role: 'user', content: fullPrompt }]
+          })
+        });
+        if (!res.ok) throw new Error(`OpenRouter API Error (${res.status})`);
+        const data = await res.json();
+        return data.choices?.[0]?.message?.content || 'কোনো উত্তর পাওয়া যায়নি।';
+      }
+      if (route === 'grok' && grokKey) {
+        const res = await fetch('https://api.x.ai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${grokKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'grok-3-mini',
+            messages: [{ role: 'user', content: fullPrompt }]
+          })
+        });
+        if (!res.ok) throw new Error(`Grok API Error (${res.status})`);
+        const data = await res.json();
+        return data.choices?.[0]?.message?.content || 'কোনো উত্তর পাওয়া যায়নি।';
+      }
+      return null;
+    }
+
+    async function handleSend() {
+      const text = el.promptInput.value.trim();
+      if (!text || isGenerating) return;
+
+      let chat = getActiveChat();
+      if (!chat) {
+        chat = {
+          id: 'c_' + Date.now(),
+          title: text.slice(0, 32) + (text.length > 32 ? '...' : ''),
+          createdAt: Date.now(),
+          messages: []
+        };
+        state.chats.unshift(chat);
+        state.activeChatId = chat.id;
+      }
+
+      const attachmentInfo = attachedFile ? attachedFile.name : null;
+      const attachmentText = attachedFile && attachedFile.textContent ? `\n\n[সংযুক্ত ফাইল: ${attachedFile.name}]\n${attachedFile.textContent.slice(0, 3000)}` : '';
+      chat.messages.push({ role: 'user', content: text, attachment: attachmentInfo });
+
+      el.promptInput.value = '';
+      el.promptInput.style.height = 'auto';
+      attachedFile = null;
+      el.attachmentPreview.classList.add('hidden');
+      isGenerating = true;
+      el.sendBtn.disabled = true;
+
+      saveState();
+      renderAll();
+
+      const route = chooseRoute(text);
+      const routeLabel = getModelLabel(route);
+      appendTypingIndicator(routeLabel);
+
+      const modePrefix = MODE_META[state.activeMode]?.prefix || '';
+      const fullPrompt = `${modePrefix}\n\n${text}${attachmentText}`;
+
+      try {
+        let replyText = await callProviderAPI(route, fullPrompt);
+        let badge = routeLabel;
+        if (replyText === null) {
+          await new Promise(r => setTimeout(r, 650));
+          replyText = buildDemoReply(text, state.activeMode, routeLabel);
+          badge = `${routeLabel} · ডেমো`;
+        }
+        document.getElementById('typingIndicator')?.remove();
+        chat.messages.push({ role: 'assistant', content: replyText, modelLabel: badge });
+      } catch (err) {
+        document.getElementById('typingIndicator')?.remove();
+        chat.messages.push({
+          role: 'assistant',
+          content: `**কানেকশন এরর:** ${err.message}\n\nAPI Key বা ইন্টারনেট সংযোগ পরীক্ষা করুন। আপাতত ডেমো মোডে কাজ চালিয়ে যেতে সেটিংস থেকে Key ফাঁকা রাখতে পারেন।`,
+          modelLabel: `${routeLabel} · এরর`
+        });
+      } finally {
+        isGenerating = false;
+        el.sendBtn.disabled = false;
+        saveState();
+        renderAll();
+      }
+    }
+
+    function startNewChat() {
+      state.activeChatId = null;
+      saveState();
+      renderAll();
+      el.promptInput.focus();
+      closeMobileSidebar();
+    }
+
+    function openMobileSidebar() {
+      if (window.innerWidth < 1024) {
+        el.sidebar.classList.remove('-translate-x-full');
+        el.sidebarBackdrop.classList.remove('hidden');
+      } else {
+        el.sidebar.classList.toggle('lg:hidden');
+      }
+    }
+
+    function closeMobileSidebar() {
+      el.sidebar.classList.add('-translate-x-full');
+      el.sidebarBackdrop.classList.add('hidden');
+    }
+
+    function openSettingsModal(defaultTab = 'general') {
+      el.settingBrandName.value = state.settings.brandName || 'সহায়ক এআই';
+      el.settingAutoRoute.checked = Boolean(state.settings.autoRoute);
+      el.settingWorkerUrl.value = state.settings.workerUrl || DEFAULT_WORKER_URL || '';
+      el.settingGeminiKey.value = state.settings.geminiKey || '';
+      el.settingOpenRouterKey.value = state.settings.openRouterKey || '';
+      el.settingGrokKey.value = state.settings.grokKey || '';
+
+      document.querySelectorAll('.color-swatch').forEach(sw => {
+        sw.classList.toggle('ring-2', sw.dataset.color === state.settings.accent);
+        sw.classList.toggle('ring-offset-2', sw.dataset.color === state.settings.accent);
+      });
+
+      switchSettingsTab(defaultTab);
+      el.settingsModal.classList.remove('hidden');
+      el.settingsModal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      el.settingsModal.classList.add('hidden');
+      el.settingsModal.classList.remove('flex');
+    }
+
+    function switchSettingsTab(tabName) {
+      document.querySelectorAll('.settings-tab').forEach(t => {
+        const active = t.dataset.tab === tabName;
+        t.className = active
+          ? 'settings-tab pb-2.5 px-2 font-semibold border-b-2 accent-border accent-text'
+          : 'settings-tab pb-2.5 px-2 font-medium border-b-2 border-transparent text-slate-500';
+      });
+      document.querySelectorAll('.settings-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `tab-${tabName}`);
+      });
+    }
+
+    function renderAll() {
+      applyTheme();
+      renderModes();
+      renderHistory();
+      renderMessages();
+      el.modelSelect.value = state.selectedModel;
+    }
+
+    // Event bindings
+    el.toggleSidebarBtn.addEventListener('click', openMobileSidebar);
+    el.closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+    el.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+    el.sidebarNewChatBtn.addEventListener('click', startNewChat);
+
+    el.modelSelect.addEventListener('change', () => {
+      state.selectedModel = el.modelSelect.value;
+      saveState();
+      showToast(`মডেল: ${el.modelSelect.options[el.modelSelect.selectedIndex].text}`);
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeMode = btn.dataset.mode;
+        saveState();
+        renderModes();
+        closeMobileSidebar();
+      });
+    });
+
+    document.querySelectorAll('.suggest-card').forEach(card => {
+      card.addEventListener('click', () => {
+        state.activeMode = card.dataset.mode || 'general';
+        el.promptInput.value = card.dataset.prompt || '';
+        renderModes();
+        handleSend();
+      });
+    });
+
+    el.promptInput.addEventListener('input', () => {
+      el.promptInput.style.height = 'auto';
+      el.promptInput.style.height = Math.min(el.promptInput.scrollHeight, 144) + 'px';
+    });
+
+    el.promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    el.sendBtn.addEventListener('click', handleSend);
+
+    el.attachBtn.addEventListener('click', () => el.fileInput.click());
+    el.fileInput.addEventListener('change', () => {
+      const file = el.fileInput.files?.[0];
+      if (!file) return;
+      attachedFile = { name: file.name, textContent: '' };
+      if (file.type.startsWith('text/') || /\.(md|json|csv|js|py|html)$/i.test(file.name)) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (attachedFile) attachedFile.textContent = String(reader.result || '');
+        };
+        reader.readAsText(file);
+      }
+      el.attachmentName.textContent = file.name;
+      el.attachmentPreview.classList.remove('hidden');
+      el.fileInput.value = '';
+    });
+    el.removeAttachmentBtn.addEventListener('click', () => {
+      attachedFile = null;
+      el.attachmentPreview.classList.add('hidden');
+    });
+
+    el.enhancePromptBtn.addEventListener('click', () => {
+      const v = el.promptInput.value.trim();
+      if (!v) {
+        el.promptInput.value = 'বাংলাদেশের ছোট ই-কমার্স বিজনেস শুরু করার জন্য ৫টি বাস্তবসম্মত ধাপ সহজ বাংলায় ব্যাখ্যা করো।';
+        showToast('একটি উদাহরণ প্রম্পট বসানো হয়েছে!');
+      } else {
+        el.promptInput.value = `${v}\n\n(সহজ বাংলায়, উদাহরণসহ এবং পয়েন্ট আকারে গুছিয়ে উত্তর দাও।)`;
+        showToast('প্রম্পট আরও স্পষ্ট করা হয়েছে!');
+      }
+      el.promptInput.dispatchEvent(new Event('input'));
+      el.promptInput.focus();
+    });
+
+    el.exportChatBtn.addEventListener('click', () => {
+      const chat = getActiveChat();
+      if (!chat || chat.messages.length === 0) {
+        showToast('ডাউনলোড করার মতো কোনো চ্যাট নেই');
+        return;
+      }
+      const md = chat.messages.map(m => `### ${m.role === 'user' ? 'আপনি' : (state.settings.brandName || 'সহায়ক এআই')}\n${m.content}\n`).join('\n');
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(chat.title || 'chat').replace(/[^\w\u0980-\u09FF]+/g, '_')}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('চ্যাট ডাউনলোড হয়েছে!');
+    });
+
+    el.clearChatBtn.addEventListener('click', () => {
+      const chat = getActiveChat();
+      if (!chat) return;
+      state.chats = state.chats.filter(c => c.id !== chat.id);
+      state.activeChatId = null;
+      saveState();
+      renderAll();
+      showToast('বর্তমান চ্যাট মুছে ফেলা হয়েছে');
+    });
+
+    el.openSettingsBtn.addEventListener('click', () => openSettingsModal('general'));
+    el.quickSettingsLink.addEventListener('click', () => openSettingsModal('api'));
+    el.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+    el.cancelSettingsBtn.addEventListener('click', closeSettingsModal);
+    el.settingsModal.addEventListener('click', (e) => {
+      if (e.target === el.settingsModal) closeSettingsModal();
+    });
+
+    document.querySelectorAll('.settings-tab').forEach(tab => {
+      tab.addEventListener('click', () => switchSettingsTab(tab.dataset.tab));
+    });
+
+    document.querySelectorAll('.color-swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        document.querySelectorAll('.color-swatch').forEach(s => {
+          s.classList.remove('ring-2', 'ring-offset-2');
+        });
+        sw.classList.add('ring-2', 'ring-offset-2');
+        state.settings.accent = sw.dataset.color;
+        state.settings.accentSoft = sw.dataset.soft;
+        state.settings.accentHover = sw.dataset.hover;
+      });
+    });
+
+    el.saveSettingsBtn.addEventListener('click', () => {
+      state.settings.brandName = el.settingBrandName.value.trim() || 'সহায়ক এআই';
+      state.settings.autoRoute = el.settingAutoRoute.checked;
+      state.settings.workerUrl = el.settingWorkerUrl.value.trim();
+      state.settings.geminiKey = el.settingGeminiKey.value.trim();
+      state.settings.openRouterKey = el.settingOpenRouterKey.value.trim();
+      state.settings.grokKey = el.settingGrokKey.value.trim();
+      saveState();
+      applyTheme();
+      renderMessages();
+      closeSettingsModal();
+      showToast('সেটিংস সেভ হয়েছে!');
+    });
+
+    el.copyWorkerCodeBtn.addEventListener('click', () => {
+      copyText(el.workerCodeBlock.textContent);
+    });
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>
